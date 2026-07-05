@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports - Student Early Warning</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="index.html" class="brand">&#x1F393; Student Early Warning</a>
+  <div id="navLinks" class="nav-links"></div>
+  <div id="userMenu"></div>
+</nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F4C4; Reports &amp; Export</h3>
+  <div class="row">
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x1F4CA; Assessment Summary</div>
+        <div id="summaryStats"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">&#x1F4E5; Export Options</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button onclick="exportAllAssessments()" class="btn btn-outline" style="justify-content:flex-start;">&#x1F4E5; Export All Assessments (CSV)</button>
+          <button onclick="exportAtRisk()" class="btn btn-outline" style="justify-content:flex-start;">&#x1F4E5; Export At-Risk Students (CSV)</button>
+          <button onclick="printReport()" class="btn btn-outline" style="justify-content:flex-start;">&#x1F5A8;&#xFE0F; Print / Save as PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x26A0;&#xFE0F; Intervention Recommendations</div>
+        <div id="recommendations">
+          <div style="padding:8px 0;border-bottom:1px solid #21262d;color:#8b949e;"><strong style="color:#f0f6fc;">High Risk (&gt;70%):</strong> Immediate parent meeting, tutoring plan, weekly check-ins</div>
+          <div style="padding:8px 0;border-bottom:1px solid #21262d;color:#8b949e;"><strong style="color:#f0f6fc;">Medium Risk (40-70%):</strong> Monitor closely, extra assignments, peer tutoring</div>
+          <div style="padding:8px 0;color:#8b949e;"><strong style="color:#f0f6fc;">Low Risk (&lt;40%):</strong> Regular tracking, encouragement, maintain performance</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:8px;">
+    <div class="card-header">&#x1F4CB; All Assessment Records</div>
+    <div id="reportTable" style="max-height:400px;overflow-y:auto;"></div>
+  </div>
+</div>
+<div class="footer">Student Success Early Warning System &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const assessments = APP.getAssessments();
+  const atRisk = assessments.filter(a => a.atRisk);
+  const onTrack = assessments.filter(a => !a.atRisk);
+  document.getElementById('summaryStats').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;">
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;">
+        <div style="font-size:1.8rem;font-weight:700;color:#d29922;">${assessments.length}</div>
+        <div style="color:#8b949e;font-size:0.85rem;">Total Assessed</div>
+      </div>
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;">
+        <div style="font-size:1.8rem;font-weight:700;color:#3fb950;">${onTrack.length}</div>
+        <div style="color:#8b949e;font-size:0.85rem;">On Track</div>
+      </div>
+      <div style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:16px;">
+        <div style="font-size:1.8rem;font-weight:700;color:#f85149;">${atRisk.length}</div>
+        <div style="color:#8b949e;font-size:0.85rem;">At Risk</div>
+      </div>
+    </div>
+    ${atRisk.length > 0 ? `<div class="alert alert-danger" style="margin-top:12px;">&#x26A0;&#xFE0F; ${atRisk.length} student(s) need immediate intervention!</div>` : '<div class="alert alert-success" style="margin-top:12px;">&#x2705; No students currently at risk.</div>'}
+  `;
+  if (assessments.length === 0) {
+    document.getElementById('reportTable').innerHTML = '<div style="text-align:center;padding:30px;color:#8b949e;">No assessments recorded yet. <a href="assess.html">Assess a student</a></div>';
+  } else {
+    document.getElementById('reportTable').innerHTML = `<table><thead><tr><th>Student</th><th>Grade</th><th>Attendance</th><th>CAT Avg</th><th>Risk %</th><th>Status</th><th>Date</th></tr></thead><tbody>${
+      assessments.slice().reverse().map(a => `<tr><td><small>${a.student_name}</small></td><td><small>${a.grade}</small></td><td><small>${a.attendance}%</small></td><td><small>${Math.round((parseFloat(a.cat1||0)+parseFloat(a.cat2||0)+parseFloat(a.cat3||0))/3)}</small></td><td><small>${a.failProbability}%</small></td><td><span class="badge ${a.atRisk?'badge-danger':'badge-success'}">${a.atRisk?'AT RISK':'ON TRACK'}</span></td><td><small>${APP.formatDate(a.date)}</small></td></tr>`).join('')
+    }</tbody></table>`;
+  }
+});
+function exportAllAssessments() {
+  const assessments = APP.getAssessments();
+  if (assessments.length === 0) { alert('No assessments to export'); return; }
+  let csv = 'StudentName,Grade,Gender,Age,Department,Attendance,CAT1,CAT2,CAT3,Assignments,Behavior,StudyHours,PreviousGrade,ParentEducation,FamilyIncome,Distance,Extracurricular,FailProbability,RiskLevel,Prediction,Date\n';
+  assessments.forEach(a => { csv += `${a.student_name},${a.grade},${a.gender},${a.age},${a.department},${a.attendance},${a.cat1},${a.cat2},${a.cat3},${a.assignments_pct},${a.behavior_score},${a.study_hours_week},${a.previous_grade},${a.parent_education},${a.family_income},${a.distance},${a.extracurricular},${a.failProbability},${a.riskLevel},${a.prediction},${a.date}\n`; });
+  const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'student-assessments.csv'; a.click();
+}
+function exportAtRisk() {
+  const atRisk = APP.getAssessments().filter(a => a.atRisk);
+  if (atRisk.length === 0) { alert('No at-risk students found'); return; }
+  let csv = 'StudentName,Grade,Department,Attendance,CATAvg,FailProbability,RiskLevel,Warnings\n';
+  atRisk.forEach(a => {
+    const catAvg = Math.round((parseFloat(a.cat1||0)+parseFloat(a.cat2||0)+parseFloat(a.cat3||0))/3);
+    csv += `${a.student_name},${a.grade},${a.department},${a.attendance},${catAvg},${a.failProbability},${a.riskLevel},"${(a.warnings||[]).join('; ')}"\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'at-risk-students.csv'; a.click();
+}
+function printReport() {
+  const assessments = APP.getAssessments();
+  if (assessments.length === 0) { alert('No data to print'); return; }
+  const atRisk = assessments.filter(a => a.atRisk).length;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>Student Risk Report</title><style>body{font-family:Arial;padding:40px;color:#333;}h1{color:#d29922;}table{width:100%;border-collapse:collapse;margin-top:20px;}th,td{padding:8px 12px;border:1px solid #ddd;text-align:left;}th{background:#f5f5f5;}.risk{color:red;font-weight:bold;}.safe{color:green;}.summary{display:flex;gap:20px;margin:20px 0;}.box{border:1px solid #ddd;padding:16px;text-align:center;flex:1;border-radius:4px;}.box .num{font-size:24px;font-weight:bold;}</style></head><body>`);
+  w.document.write(`<h1>&#x1F393; Student Risk Assessment Report</h1><p>Generated: ${new Date().toLocaleDateString()}</p>`);
+  w.document.write(`<div class="summary"><div class="box"><div class="num">${assessments.length}</div>Total Assessed</div><div class="box"><div class="num">${assessments.filter(a=>!a.atRisk).length}</div>On Track</div><div class="box"><div class="num">${atRisk}</div>At Risk</div></div>`);
+  if (atRisk > 0) w.document.write(`<p style="color:red;"><strong>&#x26A0; Intervention Required for ${atRisk} student(s)</strong></p>`);
+  w.document.write(`<table><thead><tr><th>Student</th><th>Grade</th><th>Department</th><th>Attendance</th><th>Risk %</th><th>Status</th></tr></thead><tbody>`);
+  assessments.slice().reverse().forEach(a => {
+    w.document.write(`<tr><td>${a.student_name}</td><td>${a.grade}</td><td>${a.department}</td><td>${a.attendance}%</td><td>${a.failProbability}%</td><td class="${a.atRisk?'risk':'safe'}">${a.atRisk?'AT RISK':'ON TRACK'}</td></tr>`);
+  });
+  w.document.write('</tbody></table></body></html>');
+  w.document.close();
+  setTimeout(() => { w.print(); }, 500);
+}
+</script>
+</body>
+</html>

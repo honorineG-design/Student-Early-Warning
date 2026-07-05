@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Student Early Warning</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="index.html" class="brand">&#x1F393; Student Early Warning</a>
+  <div id="navLinks" class="nav-links"></div>
+  <div id="userMenu"></div>
+</nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F6E1;&#xFE0F; Admin Panel</h3>
+  <div class="row" id="adminStats"></div>
+  <div class="row" style="margin-top:16px;">
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x1F465; Registered Users</div>
+        <div style="max-height:300px;overflow-y:auto;"><table><thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="card">
+        <div class="card-header">&#x1F4CB; All Assessments</div>
+        <div style="max-height:300px;overflow-y:auto;"><table><thead><tr><th>Student</th><th>Grade</th><th>Risk %</th><th>Status</th><th>Date</th></tr></thead><tbody id="allAssessBody"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="footer">Student Success Early Warning System &copy; 2026</div>
+<script src="js/app.js"></script>
+<script>
+if (!APP.requireAdmin()) {}
+document.addEventListener('DOMContentLoaded', () => {
+  const users = APP.getUsers();
+  const ass = APP.getAssessments();
+  const atR = ass.filter(a => a.atRisk).length;
+  document.getElementById('adminStats').innerHTML = `
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;">${users.length}</div><div class="label">Users</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#d29922;"><div class="value" style="color:#d29922;">${ass.length}</div><div class="label">Assessments</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#3fb950;"><div class="value" style="color:#3fb950;">${ass.length - atR}</div><div class="label">On Track</div></div></div>
+    <div class="col-3"><div class="card stat-card" style="border-color:#f85149;"><div class="value" style="color:#f85149;">${atR}</div><div class="label">At Risk</div></div></div>
+  `;
+  document.getElementById('usersBody').innerHTML = users.map(u => `<tr><td><small>${u.id.slice(0,8)}</small></td><td><small>${u.username}</small></td><td><small>${u.email}</small></td><td><span class="badge ${u.role==='admin'?'badge-warning':'badge-info'}">${u.role}</span></td><td><small>${u.created_at?u.created_at.slice(0,10):'N/A'}</small></td></tr>`).join('');
+  document.getElementById('allAssessBody').innerHTML = ass.slice(-30).reverse().map(a => `<tr><td><small>${a.student_name}</small></td><td><small>${a.grade}</small></td><td><small>${a.failProbability}%</small></td><td><span class="badge ${a.atRisk?'badge-danger':'badge-success'}">${a.atRisk?'AT RISK':'ON TRACK'}</span></td><td><small>${APP.formatDate(a.date)}</small></td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#8b949e;">No assessments yet</td></tr>';
+});
+</script>
+</body>
+</html>

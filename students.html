@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Students - Student Early Warning</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <a href="index.html" class="brand">&#x1F393; Student Early Warning</a>
+  <div id="navLinks" class="nav-links"></div>
+  <div id="userMenu"></div>
+</nav>
+<div class="container">
+  <h3 style="color:#f0f6fc;margin-bottom:16px;">&#x1F465; Student Roster</h3>
+  <div class="row" style="margin-bottom:12px;">
+    <div class="col-4"><input type="text" id="searchInput" class="form-control" placeholder="&#x1F50D; Search by name or ID..." oninput="renderTable()"></div>
+    <div class="col-3">
+      <select id="gradeFilter" class="form-select" onchange="renderTable()">
+        <option value="all">All Grades</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <button onclick="loadSampleData()" class="btn btn-outline btn-sm">&#x1F4CB; Load Samples</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header" style="justify-content:space-between;">
+      <span>&#x1F465; All Students</span>
+      <span id="countBadge" class="badge badge-info"></span>
+    </div>
+    <div style="max-height:500px;overflow-y:auto;">
+      <table><thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Dept</th><th>Attendance</th><th>Assignments</th><th>Behavior</th><th>Result</th></tr></thead><tbody id="tableBody"></tbody></table>
+    </div>
+  </div>
+</div>
+<div class="footer">Student Success Early Warning System &copy; 2026</div>
+<script src="js/app.js"></script>
+<script src="js/data.js"></script>
+<script>
+if (!APP.requireAuth()) {}
+function renderTable() {
+  const students = APP.getStudents();
+  const search = (document.getElementById('searchInput').value||'').toLowerCase();
+  const grade = document.getElementById('gradeFilter').value;
+  let f = students.filter(s => {
+    if (grade !== 'all' && s.grade != grade) return false;
+    if (search && !s.name.toLowerCase().includes(search) && !s.id.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  document.getElementById('countBadge').textContent = f.length + ' of ' + students.length;
+  if (f.length === 0) { document.getElementById('tableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8b949e;padding:30px;">No students found. Load sample data or add students.</td></tr>'; return; }
+  document.getElementById('tableBody').innerHTML = f.map(s => `
+    <tr><td><small>${s.id}</small></td><td><strong>${s.name}</strong></td><td><small>${s.grade}</small></td><td><small>${s.department}</small></td><td><small>${s.attendance}%</small></td><td><small>${s.assignments_pct}%</small></td><td><small>${s.behavior_score}/10</small></td><td><span class="badge ${s.result==='Pass'?'badge-success':'badge-danger'}">${s.result}</span></td></tr>
+  `).join('');
+}
+function loadSampleData() {
+  APP.setStudents(SAMPLE_STUDENTS);
+  renderTable();
+  APP.showAlert('Loaded 10 sample students!', 'success');
+}
+document.addEventListener('DOMContentLoaded', renderTable);
+</script>
+</body>
+</html>
